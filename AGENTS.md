@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Kouravas Control Center
+- All Flagsmith calls go through src/services/flagsmithApi.ts, which falls back to in-memory mock data when the backend is unreachable — keeps the UI usable offline.
+- Client state (flags, projects, audit, connection settings) lives in src/components/kc/store.tsx context; connection settings persist in localStorage — the backend URL is user-supplied and called from the browser.
+- App is dark-only (`dark` class on <html>); theme tokens in src/styles.css .dark block.
