@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kouravas Cloud — Live Feature Flag App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #090d16; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: #0f1623; border-bottom: 1px solid #1e293b; padding: 14px 32px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .brand span { color: #f59e0b; }
+    .pills { display: flex; gap: 10px; align-items: center; }
+    .pill {
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid #334155; background: #1e293b;
+    }
+    .pill.on { background: #052e16; color: #4ade80; border-color: #16a34a; }
+    .pill.off { background: #450a0a; color: #f87171; border-color: #dc2626; }
+
+    /* Full Login Page View */
+    #login-screen {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 65%);
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: #111827; border: 1px solid #1f2937;
+      border-radius: 16px; padding: 36px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+    .login-card h2 { font-size: 24px; margin-bottom: 6px; }
+    .login-card p { color: #94a3b8; font-size: 14px; margin-bottom: 24px; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+    .field input {
+      width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid #334155;
+      background: #090d16; color: #fff; font-size: 14px;
+    }
+    .btn-primary {
+      width: 100%; padding: 12px; border-radius: 8px; border: none; background: #f59e0b;
+      color: #090d16; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 8px;
+    }
+    .btn-primary:hover { background: #fbbf24; }
+
+    /* Main Workspace App */
+    #app-screen { flex: 1; display: none; padding: 32px; max-width: 1100px; width: 100%; margin: 0 auto; }
+    .banner {
+      background: #172554; border: 1px solid #1d4ed8; color: #bfdbfe; padding: 12px 18px;
+      border-radius: 10px; font-size: 13px; margin-bottom: 24px; display: none;
+    }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+    .panel { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 24px; }
+    .panel h3 { font-size: 17px; margin-bottom: 8px; }
+    .panel p { color: #94a3b8; font-size: 14px; line-height: 1.5; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+    .stat-box { background: #090d16; border: 1px solid #1e293b; padding: 16px; border-radius: 10px; }
+    .stat-box .num { font-size: 22px; font-weight: 700; color: #f59e0b; margin-top: 4px; }
+
+    /* AI Chat Sidebar Controlled by ai_chat */
+    #ai-panel { border: 1px solid #f59e0b; background: #141210; }
+    .chat-box {
+      background: #090d16; border: 1px solid #27272a; border-radius: 8px; padding: 12px;
+      height: 150px; overflow-y: auto; font-size: 13px; color: #e2e8f0; margin: 14px 0;
+    }
+    .chat-row { display: flex; gap: 8px; }
+    .chat-row input {
+      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #334155;
+      background: #090d16; color: #fff;
+    }
+    .btn-sm {
+      padding: 10px 14px; border-radius: 8px; border: none; background: #f59e0b;
+      color: #000; font-weight: 700; cursor: pointer;
+    }
+    .btn-logout {
+      background: transparent; border: 1px solid #334155; color: #cbd5e1;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">⚡ <span>Kouravas</span> Cloud Workspace</div>
+    <div class="pills">
+      <span id="login-pill" class="pill">login_page: ...</span>
+      <span id="ai-pill" class="pill">ai_chat: ...</span>
+      <button id="logout-btn" class="btn-logout" style="display:none;" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- 1. LOGIN PAGE (Controlled by `login_page` flag) -->
+  <section id="login-screen">
+    <div class="login-card">
+      <h2>Sign in to Kouravas</h2>
+      <p>Authentication gate controlled live by <code>login_page</code> in Flagsmith.</p>
+      <div class="field">
+        <label>Work Email</label>
+        <input id="email" type="email" value="deekshith@kouravas.dev" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="password" type="password" value="••••••••••••" />
+      </div>
+      <button class="btn-primary" onclick="login()">Sign In to Workspace →</button>
+    </div>
+  </section>
+
+  <!-- 2. MAIN WORKSPACE (Shown after login OR automatically if `login_page` is turned OFF) -->
+  <main id="app-screen">
+    <div id="bypass-banner" class="banner">
+      🔓 <strong>Instant Guest Access Active:</strong> <code>login_page</code> was switched <strong>OFF</strong> in Kouravas Control Center—authentication gate bypassed automatically without redeployment.
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h3 id="welcome-title">Welcome back, Team Kouravas</h3>
+        <p>Your production services and real-time deployment metrics remain live regardless of individual feature toggles.</p>
+        <div class="stats">
+          <div class="stat-box"><div>Active Nodes</div><div class="num">12</div></div>
+          <div class="stat-box"><div>API Uptime</div><div class="num">99.98%</div></div>
+          <div class="stat-box"><div>Latency</div><div class="num">18 ms</div></div>
+        </div>
+      </div>
+
+      <!-- 3. AI ASSISTANT MODULE (Controlled by `ai_chat` flag) -->
+      <div id="ai-panel" class="panel">
+        <h3>✨ Kouravas AI Copilot</h3>
+        <p>Controlled live by the <code>ai_chat</code> flag.</p>
+        <div id="chat-log" class="chat-box">AI Copilot ready. Ask about your deployment...</div>
+        <div class="chat-row">
+          <input id="chat-input" placeholder="Ask AI..." />
+          <button class="btn-sm" onclick="askAi()">Send</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const ENV_KEY = "2it4NpUGrpDYZXdkHMdpks";
+    const FLAGSMITH_URL = "http://localhost:8000/api/v1/flags/";
+    let isAuthenticated = false;
+    let currentUser = "Guest User";
+
+    function login() {
+      const email = document.getElementById("email").value.trim();
+      currentUser = email || "deekshith@kouravas.dev";
+      isAuthenticated = true;
+      syncFlags();
+    }
+
+    function logout() {
+      isAuthenticated = false;
+      syncFlags();
+    }
+
+    function askAi() {
+      const input = document.getElementById("chat-input");
+      const log = document.getElementById("chat-log");
+      if (!input.value.trim()) return;
+      log.innerHTML += `<div style="margin-top:8px;"><strong>You:</strong> ${input.value}</div>`;
+      log.innerHTML += `<div style="color:#fbbf24;margin-top:4px;"><strong>AI:</strong> All 12 Kouravas nodes are healthy.</div>`;
+      input.value = "";
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function syncFlags() {
+      try {
+        const res = await fetch(FLAGSMITH_URL, {
+          headers: { "X-Environment-Key": ENV_KEY }
+        });
+        const flags = await res.json();
+
+        const loginFlag = flags.find(f => f.feature?.name === "login_page");
+        const aiFlag = flags.find(f => f.feature?.name === "ai_chat");
+
+        const loginRequired = loginFlag ? Boolean(loginFlag.enabled) : true;
+        const aiEnabled = aiFlag ? Boolean(aiFlag.enabled) : false;
+
+        // Update top status pills
+        const loginPill = document.getElementById("login-pill");
+        loginPill.textContent = `login_page: ${loginRequired ? "ON" : "OFF"}`;
+        loginPill.className = `pill ${loginRequired ? "on" : "off"}`;
+
+        const aiPill = document.getElementById("ai-pill");
+        aiPill.textContent = `ai_chat: ${aiEnabled ? "ON" : "OFF"}`;
+        aiPill.className = `pill ${aiEnabled ? "on" : "off"}`;
+
+        // Toggle Login Page vs Direct Workspace
+        const loginScreen = document.getElementById("login-screen");
+        const appScreen = document.getElementById("app-screen");
+        const banner = document.getElementById("bypass-banner");
+        const logoutBtn = document.getElementById("logout-btn");
+
+        if (loginRequired && !isAuthenticated) {
+          loginScreen.style.display = "flex";
+          appScreen.style.display = "none";
+          logoutBtn.style.display = "none";
+        } else {
+          loginScreen.style.display = "none";
+          appScreen.style.display = "block";
+          banner.style.display = loginRequired ? "none" : "block";
+          logoutBtn.style.display = (loginRequired && isAuthenticated) ? "inline-block" : "none";
+          document.getElementById("welcome-title").textContent =
+            loginRequired ? `Welcome back, ${currentUser}` : "Welcome, Guest (Login Gate Disabled)";
+        }
+
+        // Toggle AI Chat Panel
+        document.getElementById("ai-panel").style.display = aiEnabled ? "block" : "none";
+      } catch (err) {
+        console.error("Flagsmith sync failed:", err);
+      }
+    }
+
+    syncFlags();
+    setInterval(syncFlags, 2000);
+  </script>
+</body>
+</html>
